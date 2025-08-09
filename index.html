@@ -1,0 +1,464 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Medicine Inventory - Multi-Page Modern UI</title>
+  
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.14.305/pdf.min.js"></script>
+  
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap');
+    * {
+      box-sizing: border-box; margin:0; padding:0;
+      font-family: 'Poppins', sans-serif;
+    }
+    body {
+      background: #f0f4f8;
+      color: #222;
+      min-height: 100vh;
+      display: flex; justify-content: center; align-items: flex-start;
+      padding: 20px;
+    }
+    .container {
+      max-width: 900px;
+      width: 100%;
+      background: #fff;
+      border-radius: 15px;
+      box-shadow: 0 12px 28px rgba(0,0,0,0.15);
+      display: flex;
+      flex-direction: column;
+      min-height: 720px;
+      overflow: hidden;
+      position: relative;
+    }
+    header {
+      background: #4f46e5;
+      color: white;
+      padding: 25px 30px;
+      font-size: 2rem;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      user-select: none;
+      text-align: center;
+      box-shadow: 0 4px 15px rgba(79,70,229,0.4);
+    }
+    /* Nav buttons container */
+    .nav-btns {
+      margin: 12px 30px;
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+    button.nav-btn {
+      background: #4f46e5;
+      border: none;
+      color: white;
+      padding: 12px 28px;
+      font-weight: 600;
+      border-radius: 25px;
+      cursor: pointer;
+      transition: background-color 0.3s ease;
+      user-select: none;
+      box-shadow: 0 6px 16px rgba(79,70,229,0.45);
+    }
+    button.nav-btn:hover {
+      background: #3730a3;
+      box-shadow: 0 10px 24px rgba(55,48,163,0.6);
+    }
+    /* Pages */
+    .page {
+      padding: 20px 30px;
+      flex: 1;
+      overflow-y: auto;
+      display: none;
+      animation: fadeIn 0.4s ease forwards;
+    }
+    .page.active {
+      display: block;
+    }
+    /* Search Bar */
+    .search-bar {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+      align-items: center;
+      justify-content: center;
+    }
+    .search-bar input[type=text], .search-bar select {
+      padding: 14px 22px;
+      font-size: 1.1rem;
+      border: 2.5px solid #4f46e5;
+      border-radius: 50px;
+      font-weight: 600;
+      color: #333;
+      outline-offset: 3px;
+      flex: 1 1 200px;
+      transition: border-color 0.3s ease;
+      box-shadow: inset 0 4px 10px rgba(0,0,0,0.05);
+    }
+    .search-bar input[type=text]:focus, .search-bar select:focus {
+      border-color: #3730a3;
+      outline: none;
+    }
+    #voiceSearchBtn {
+      background: #4f46e5;
+      border: none;
+      color: white;
+      border-radius: 50%;
+      width: 52px;
+      height: 52px;
+      font-size: 1.6rem;
+      cursor: pointer;
+      box-shadow: 0 8px 15px rgba(79,70,229,0.4);
+      transition: background 0.3s ease;
+      user-select: none;
+    }
+    #voiceSearchBtn:hover {
+      background: #3730a3;
+      box-shadow: 0 12px 25px rgba(55,48,163,0.6);
+    }
+    #pdfUpload {
+      border-radius: 50px;
+      padding: 12px 24px;
+      border: 2.5px solid #4f46e5;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 1rem;
+      color: #4f46e5;
+      background: transparent;
+      transition: background-color 0.3s ease, color 0.3s ease;
+      user-select: none;
+    }
+    #pdfUpload:hover {
+      background-color: #4f46e5;
+      color: white;
+    }
+
+    /* Medicine List Grid */
+    #medicineList {
+      display: grid;
+      grid-template-columns: repeat(auto-fill,minmax(270px,1fr));
+      gap: 22px;
+    }
+    /* Medicine Cards */
+    .medicine-card {
+      background: white;
+      border-radius: 18px;
+      padding: 20px 24px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+      transition: transform 0.3s ease;
+      cursor: default;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      user-select: none;
+    }
+    .medicine-card:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 20px 40px rgba(0,0,0,0.12);
+    }
+    .medicine-card h3 {
+      color: #4f46e5;
+      margin-bottom: 10px;
+      font-weight: 700;
+      font-size: 1.4rem;
+      user-select: text;
+    }
+    .medicine-details p {
+      font-size: 0.95rem;
+      margin-bottom: 6px;
+      color: #444;
+      word-break: break-word;
+      user-select: text;
+    }
+    .medicine-actions {
+      margin-top: 18px;
+      display: flex;
+      gap: 14px;
+      justify-content: flex-end;
+    }
+    .medicine-actions button {
+      background: #4f46e5;
+      border: none;
+      color: white;
+      padding: 8px 20px;
+      border-radius: 20px;
+      font-weight: 600;
+      font-size: 1rem;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(79,70,229,0.35);
+      transition: background-color 0.3s ease;
+      user-select: none;
+    }
+    .medicine-actions button:hover {
+      background: #3730a3;
+    }
+
+    /* Form Page */
+    form {
+      max-width: 500px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+    }
+    form label {
+      margin-bottom: 6px;
+      font-weight: 700;
+      color: #4f46e5;
+      user-select: none;
+    }
+    form input[type=text], form input[type=number], form input[type=date], form select, form textarea {
+      padding: 14px 20px;
+      font-size: 1.1rem;
+      border-radius: 15px;
+      border: 2.5px solid #4f46e5;
+      margin-bottom: 20px;
+      font-weight: 600;
+      color: #222;
+      box-shadow: inset 0 4px 12px rgba(0,0,0,0.05);
+      transition: border-color 0.3s ease;
+      resize: vertical;
+    }
+    form input[type=text]:focus, form input[type=number]:focus, form input[type=date]:focus, form select:focus, form textarea:focus {
+      outline: none;
+      border-color: #3730a3;
+    }
+    form textarea {
+      min-height: 80px;
+    }
+    form button {
+      background: #4f46e5;
+      color: white;
+      border: none;
+      padding: 16px 0;
+      border-radius: 50px;
+      font-weight: 700;
+      font-size: 1.3rem;
+      cursor: pointer;
+      box-shadow: 0 12px 35px rgba(79,70,229,0.55);
+      transition: background-color 0.3s ease;
+      user-select: none;
+    }
+    form button:hover {
+      background: #3730a3;
+    }
+    #cancelBtn {
+      margin-top: 12px;
+      background: #f87171;
+      box-shadow: 0 10px 30px rgba(248,113,113,0.7);
+    }
+    #cancelBtn:hover {
+      background: #dc2626;
+      box-shadow: 0 14px 40px rgba(220,38,38,0.85);
+    }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      bottom: 30px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #4f46e5;
+      color: white;
+      padding: 14px 36px;
+      border-radius: 30px;
+      font-weight: 700;
+      font-size: 1.1rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.4s ease;
+      z-index: 9999;
+      user-select: none;
+      box-shadow: 0 10px 30px rgba(79,70,229,0.6);
+    }
+    #toast.show {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    /* Animations */
+    @keyframes fadeIn {
+      from {opacity: 0;}
+      to {opacity: 1;}
+    }
+  </style>
+</head>
+<body>
+  <div class="container" role="main">
+    <header>Medicine Inventory</header>
+
+    <div class="nav-btns">
+      <button class="nav-btn" id="toListBtn">Medicine List</button>
+      <button class="nav-btn" id="toAddBtn">Add Medicine</button>
+    </div>
+
+    <!-- Page 1: List + Search -->
+    <section class="page active" id="listPage" aria-label="Medicine List Page">
+      <div class="search-bar" role="search">
+        <input type="text" id="searchInput" placeholder="Search medicines..." aria-label="Search medicines" />
+        <select id="categoryFilter" aria-label="Filter by category">
+          <option value="">All Categories</option>
+          <option value="Painkiller">Painkiller</option>
+          <option value="Antibiotic">Antibiotic</option>
+          <option value="Vitamin">Vitamin</option>
+          <option value="Supplement">Supplement</option>
+          <option value="Other">Other</option>
+        </select>
+        <button id="voiceSearchBtn" aria-label="Start voice search" title="Voice Search">🎤</button>
+        <input type="file" id="pdfUpload" accept="application/pdf" aria-label="Upload medicines PDF" title="Upload PDF" />
+      </div>
+
+      <div id="medicineList" aria-live="polite" aria-relevant="additions removals"></div>
+    </section>
+
+    <!-- Page 2: Add/Edit Medicine -->
+    <section class="page" id="formPage" aria-label="Add or Edit Medicine Form">
+      <form id="medicineForm" novalidate>
+        <label for="medName">Medicine Name *</label>
+        <input type="text" id="medName" required autocomplete="off" />
+
+        <label for="medCategory">Category *</label>
+        <select id="medCategory" required>
+          <option value="" disabled selected>Select category</option>
+          <option value="Painkiller">Painkiller</option>
+          <option value="Antibiotic">Antibiotic</option>
+          <option value="Vitamin">Vitamin</option>
+          <option value="Supplement">Supplement</option>
+          <option value="Other">Other</option>
+        </select>
+
+        <label for="medQuantity">Quantity *</label>
+        <input type="number" id="medQuantity" min="1" value="1" required />
+
+        <label for="medLocation">Location *</label>
+        <input type="text" id="medLocation" placeholder="e.g., Kitchen Shelf" required autocomplete="off" />
+
+        <label for="medExpiry">Expiry Date (optional)</label>
+        <input type="date" id="medExpiry" />
+
+        <label for="medNotes">Notes</label>
+        <textarea id="medNotes" rows="3" placeholder="Any extra info..."></textarea>
+
+        <button type="submit" id="saveBtn">Save Medicine</button>
+        <button type="button" id="cancelBtn">Cancel</button>
+      </form>
+    </section>
+  </div>
+
+  <div id="toast" role="alert" aria-live="assertive" aria-atomic="true"></div>
+
+<script>
+  (() => {
+    // Data store
+    let medicines = JSON.parse(localStorage.getItem('medicines')) || [];
+    let editingId = null;
+
+    // DOM Elements
+    const listPage = document.getElementById('listPage');
+    const formPage = document.getElementById('formPage');
+    const toListBtn = document.getElementById('toListBtn');
+    const toAddBtn = document.getElementById('toAddBtn');
+
+    const medicineList = document.getElementById('medicineList');
+    const searchInput = document.getElementById('searchInput');
+    const categoryFilter = document.getElementById('categoryFilter');
+    const voiceSearchBtn = document.getElementById('voiceSearchBtn');
+    const pdfUpload = document.getElementById('pdfUpload');
+
+    const medName = document.getElementById('medName');
+    const medCategory = document.getElementById('medCategory');
+    const medQuantity = document.getElementById('medQuantity');
+    const medLocation = document.getElementById('medLocation');
+    const medExpiry = document.getElementById('medExpiry');
+    const medNotes = document.getElementById('medNotes');
+    const medicineForm = document.getElementById('medicineForm');
+    const saveBtn = document.getElementById('saveBtn');
+    const cancelBtn = document.getElementById('cancelBtn');
+
+    const toast = document.getElementById('toast');
+
+    // Show toast message
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2500);
+    }
+
+    // Save medicines to localStorage
+    function saveMedicines() {
+      localStorage.setItem('medicines', JSON.stringify(medicines));
+    }
+
+    // Render medicine list filtered by search and category
+    function renderList() {
+      const searchTerm = searchInput.value.trim().toLowerCase();
+      const categoryTerm = categoryFilter.value;
+      medicineList.innerHTML = '';
+
+      const filtered = medicines.filter(med => {
+        const matchName = med.name.toLowerCase().includes(searchTerm);
+        const matchCategory = categoryTerm ? med.category === categoryTerm : true;
+        return matchName && matchCategory;
+      });
+
+      if (filtered.length === 0) {
+        medicineList.innerHTML = `<p style="text-align:center; color:#666; margin-top:40px; font-weight:600;">No medicines found.</p>`;
+        return;
+      }
+
+      filtered.forEach(med => {
+        const card = document.createElement('div');
+        card.className = 'medicine-card';
+
+        card.innerHTML = `
+          <h3>${escapeHtml(med.name)}</h3>
+          <div class="medicine-details">
+            <p><strong>Category:</strong> ${med.category}</p>
+            <p><strong>Quantity:</strong> ${med.quantity}</p>
+            <p><strong>Location:</strong> ${escapeHtml(med.location)}</p>
+            ${med.expiry ? `<p><strong>Expiry:</strong> ${med.expiry}</p>` : ''}
+            ${med.notes ? `<p><strong>Notes:</strong> ${escapeHtml(med.notes)}</p>` : ''}
+          </div>
+          <div class="medicine-actions">
+            <button aria-label="Edit ${escapeHtml(med.name)}" onclick="editMedicine('${med.id}')">Edit</button>
+            <button aria-label="Delete ${escapeHtml(med.name)}" onclick="deleteMedicine('${med.id}')">Delete</button>
+          </div>
+        `;
+
+        medicineList.appendChild(card);
+      });
+    }
+
+    // Escape HTML to avoid injection
+    function escapeHtml(text) {
+      return text.replace(/[&<>"']/g, function(m) {
+        return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m];
+      });
+    }
+
+    // Show list page
+    function showListPage() {
+      formPage.classList.remove('active');
+      listPage.classList.add('active');
+      toListBtn.disabled = true;
+      toAddBtn.disabled = false;
+      renderList();
+      clearForm();
+      editingId = null;
+    }
+
+    // Show add/edit form page
+    function showFormPage() {
+      listPage.classList.remove('active');
+      formPage.classList.add('active');
+      toListBtn.disabled = false;
+      toAddBtn.disabled = true;
+      if (!editingId) clearForm();
+    }
+
+    // Clear form inputs
+    function clearForm() {
+      medicineForm.reset();
+      medCategory.value =

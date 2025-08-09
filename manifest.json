@@ -1,0 +1,21 @@
+{
+  "name": "Medicine Inventory",
+  "short_name": "MedInventory",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#4a3aff",
+  "theme_color": "#4a3aff",
+  "description": "Manage and track your medicines easily.",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
